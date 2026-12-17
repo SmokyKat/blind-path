@@ -10,6 +10,7 @@
     finish: $("finish"), finishKicker: $("finishKicker"), finishTitle: $("finishTitle"),
     finishStats: $("finishStats"), nextBtn: $("nextBtn"), toast: $("toast"), toastClose: $("toastClose"),
   };
+  const padEl = document.querySelector(".pad");
   const COPY = {
     follow: "Follow the light",
     hint: "Lost? Try the lantern",
@@ -246,6 +247,19 @@
     if(openNeighbours(tx,ty)===1 && !(tx===S.exit.x && ty===S.exit.y)) struggle(2);  // walked into a dead end
     queueIdle();
   }
+  // D-pad: press and hold keeps walking; stops quietly at a wall instead of bumping again and again
+  const HOLD_DELAY = 260;
+  let held=null, holdNext=0;
+  function canStep(dir){ const d=DIRS[dir]; const r=S.grid[S.p.y+d.y]; return Boolean(r && r[S.p.x+d.x]===1); }
+  function holdTick(now){
+    if(held && !S.moving && !S.won && now>=holdNext && canStep(held)) move(held);
+    // safety net: if the firefly is ever under the pad, fade the pad
+    const pr=layout && layout.padRect;
+    if(pr && S){
+      const sx=originX()+(S.p.px+0.5)*layout.tile, sy=originY()+(S.p.py+0.5)*layout.tile, m=layout.tile*0.5;
+      padEl.classList.toggle("under", sx>pr.left-m && sx<pr.right+m && sy>pr.top-m && sy<pr.bottom+m);
+    }
+  }
   function completeMove(){
     S.moving=false; S.p.px=S.p.x; S.p.py=S.p.y;
     if(S.p.x===S.exit.x && S.p.y===S.exit.y) win();
@@ -308,16 +322,23 @@
     const tile = clamp(Math.round(Math.min(w, h) / 9), 34, 92);
     const hud=document.querySelector(".hud");
     const hudBottom = hud ? hud.getBoundingClientRect().bottom : 82;   // the maze starts below the real HUD
-    layout = { w, h, tile, boardW: tile*S.t.cols, boardH: tile*S.t.rows, top: Math.round(hudBottom + 14) };
+    // keep the maze's edge rows/columns clear of the D-pad: below it in portrait, beside it in landscape
+    const pad=document.querySelector(".pad"); let bottom=80, right=0, padRect=null;
+    if(pad && getComputedStyle(pad).display!=="none"){
+      padRect=pad.getBoundingClientRect();
+      if(h>=w) bottom=Math.max(bottom, Math.round(h - padRect.top + 10));
+      else right=Math.round(w - padRect.left + 10);
+    }
+    layout = { w, h, tile, boardW: tile*S.t.cols, boardH: tile*S.t.rows, top: Math.round(hudBottom + 14), bottom, right, padRect };
   }
   function playerCenterWorld(){ return { x:(S.p.px+0.5)*layout.tile, y:(S.p.py+0.5)*layout.tile }; }
   function clampCamX(cx){
-    const margin = layout.tile*1.2;
-    if(layout.boardW <= layout.w) return layout.boardW/2; // center small boards
-    return clamp(cx, layout.w/2 - margin, layout.boardW - layout.w/2 + margin);
+    const margin = layout.tile*1.2, right = layout.right||0;
+    if(layout.boardW <= layout.w - right) return layout.boardW/2 + right/2; // center small boards in the free area
+    return clamp(cx, layout.w/2 - margin, layout.boardW - layout.w/2 + margin + right);
   }
   function clampCamY(cy){
-    const top = layout.top, bottom = 80;
+    const top = layout.top, bottom = layout.bottom;
     const viewH = layout.h;
     if(layout.boardH <= viewH - top - bottom) return layout.boardH/2 - (top-bottom)/2;
     return clamp(cy, viewH/2 - top + layout.tile*0.4, layout.boardH - viewH/2 + bottom);
@@ -614,6 +635,7 @@
     const pc=playerCenterWorld();
     cam.tx=clampCamX(pc.x); cam.ty=clampCamY(pc.y);
     cam.x+=(cam.tx-cam.x)*Math.min(1,dt*6); cam.y+=(cam.ty-cam.y)*Math.min(1,dt*6);
+    holdTick(now);
 
     // record trail
     if(S.moving){ const lastT=S.trail[S.trail.length-1]; if(!lastT||Math.hypot(lastT.x-S.p.px,lastT.y-S.p.py)>0.25) S.trail.push({x:S.p.px,y:S.p.py,at:now}); }
@@ -795,7 +817,22 @@
     const d=keyMap[e.key]; if(d){ e.preventDefault(); move(d); return; }
     if(e.key===" "){ e.preventDefault(); usePulse(); }
   });
-  document.querySelectorAll("[data-dir]").forEach(b=> b.addEventListener("click", ()=>move(b.dataset.dir)));
+  document.querySelectorAll("[data-dir]").forEach(b=>{
+    const dir=b.dataset.dir;
+    const stop=()=>{ if(held===dir) held=null; b.classList.remove("held"); };
+    b.addEventListener("pointerdown", e=>{
+      if(e.button>0) return;
+      e.preventDefault();
+      if(!splashGone) dismissSplash();
+      held=dir; holdNext=performance.now()+HOLD_DELAY; b.classList.add("held");
+      try{ b.setPointerCapture(e.pointerId); }catch(_){}
+      move(dir);
+    });
+    ["pointerup","pointercancel","lostpointercapture"].forEach(t=>b.addEventListener(t, stop));
+    b.addEventListener("click", e=>{ if(e.detail===0) move(dir); });   // keyboard activation of a focused button
+    b.addEventListener("contextmenu", e=>e.preventDefault());           // no long-press menu on phones
+  });
+  window.addEventListener("blur", ()=>{ held=null; document.querySelectorAll(".pad .held").forEach(b=>b.classList.remove("held")); });
   ui.restartBtn.addEventListener("click", ()=>{ makeLevel(S.idx); });
   ui.pulseBtn.addEventListener("click", usePulse);
   ui.toast.addEventListener("click", hideToast);
