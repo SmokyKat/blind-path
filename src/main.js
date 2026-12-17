@@ -261,8 +261,22 @@
   const HOLD_DELAY = 260;
   let held=null, holdNext=0;
   function canStep(dir){ const d=DIRS[dir]; const r=S.grid[S.p.y+d.y]; return Boolean(r && r[S.p.x+d.x]===1); }
+  // press and hold anywhere on the maze: the firefly walks toward the finger / cursor, sliding round corners
+  let touchHold=null;   // {x, y, at, active, armed}
+  function dirToward(x, y){
+    const pc=playerCenterWorld(), half=layout.tile*0.5;
+    const ddx=x-(originX()+pc.x), ddy=y-(originY()+pc.y);
+    const ax=Math.abs(ddx)>half ? (ddx>0?"right":"left") : null;
+    const ay=Math.abs(ddy)>half ? (ddy>0?"down":"up") : null;
+    for(const d of (Math.abs(ddx)>=Math.abs(ddy) ? [ax,ay] : [ay,ax])) if(d && canStep(d)) return d;
+    return null;
+  }
   function holdTick(now){
     if(held && !S.moving && !S.won && now>=holdNext && canStep(held)) move(held);
+    if(touchHold && touchHold.armed && !S.won){
+      if(!touchHold.active && now>=touchHold.at) touchHold.active=true;
+      if(touchHold.active && !S.moving){ const d=dirToward(touchHold.x, touchHold.y); if(d) move(d); }
+    }
     // safety net: if the firefly is ever under the pad, fade the pad
     const pr=layout && layout.padRect;
     if(pr && S){
@@ -812,8 +826,22 @@
     const pc=playerCenterWorld(); const ddx=x-(originX()+pc.x), ddy=y-(originY()+pc.y);
     return Math.abs(ddx)>Math.abs(ddy)? (ddx>0?"right":"left") : (ddy>0?"down":"up");
   }
-  canvas.addEventListener("pointerdown", e=>{ if(S.won) return; pStart={x:e.clientX,y:e.clientY}; canvas.setPointerCapture?.(e.pointerId); });
+  canvas.addEventListener("pointerdown", e=>{
+    if(S.won || e.button>0) return;
+    pStart={x:e.clientX,y:e.clientY}; canvas.setPointerCapture?.(e.pointerId);
+    touchHold={x:e.clientX, y:e.clientY, at:performance.now()+HOLD_DELAY, active:false, armed:true};
+  });
+  canvas.addEventListener("pointermove", e=>{
+    if(!touchHold) return;
+    touchHold.x=e.clientX; touchHold.y=e.clientY;
+    // a quick flick before the hold kicks in is a swipe, not a hold
+    if(!touchHold.active && pStart && Math.hypot(e.clientX-pStart.x, e.clientY-pStart.y)>14) touchHold.armed=false;
+  });
+  canvas.addEventListener("pointercancel", ()=>{ touchHold=null; pStart=null; });
+  canvas.addEventListener("contextmenu", e=>e.preventDefault());
   canvas.addEventListener("pointerup", e=>{
+    const wasHold = touchHold && touchHold.active; touchHold=null;
+    if(wasHold){ pStart=null; return; }                // it walked while held: no extra step on release
     if(!pStart||S.won){ pStart=null; return; }
     const dx=e.clientX-pStart.x, dy=e.clientY-pStart.y;
     let dir;
