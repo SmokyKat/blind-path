@@ -13,6 +13,7 @@
   const padEl = document.querySelector(".pad");
   const COPY = {
     follow: "Follow the light",
+    onboard: "Tap the lantern",
     hint: "Lost? Try the lantern",
     pulse: "Lantern pulse",
     levelComplete: "Level complete",
@@ -213,16 +214,24 @@
   function showToast(){
     if(toastShown || !ui.toast || !S || S.won || S.finishShown) return;
     toastShown=true;
+    if(window.innerWidth <= 640){            // phones: no card over the maze, just the status line + glowing lantern
+      setStatus(COPY.onboard);
+      ui.pulseBtn.classList.add("onboard");
+      if(toastTimer) clearTimeout(toastTimer);
+      toastTimer=setTimeout(hideToast, 6000);
+      return;
+    }
     ui.toast.hidden=false; ui.toast.classList.remove("gone");
     positionToast();
     ui.pulseBtn.classList.add("onboard");
     if(toastTimer) clearTimeout(toastTimer);
-    toastTimer=setTimeout(hideToast, 8500);
+    toastTimer=setTimeout(hideToast, 5000);
   }
   function hideToast(){
-    if(!ui.toast || ui.toast.hidden) return;
     if(toastTimer){ clearTimeout(toastTimer); toastTimer=null; }
     ui.pulseBtn.classList.remove("onboard");
+    if(ui.status.textContent===COPY.onboard) setStatus(COPY.follow);
+    if(!ui.toast || ui.toast.hidden) return;
     ui.toast.classList.add("gone");
     setTimeout(()=>{ if(ui.toast){ ui.toast.hidden=true; ui.toast.classList.remove("gone"); } }, 320);
   }
@@ -239,6 +248,7 @@
     }
     wrongStreak=0; clearHint();                  // moved successfully -> player is fine
     S.steps++; S.visited[ty][tx]=S.steps; S.facing=dir;
+    if(S.steps>=2 && ui.toast && !ui.toast.hidden) hideToast();   // the player is under way: get the card out of the way
     S.moving=true; S.mStart={x:S.p.x,y:S.p.y}; S.mEnd={x:tx,y:ty}; S.mAt=performance.now();
     S.p.x=tx; S.p.y=ty;
     if(ui.status.textContent===COPY.pulse) setStatus(COPY.follow);
