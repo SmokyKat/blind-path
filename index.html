@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Blind Path</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="c"></canvas>
+
+      <div class="splash" id="splash" aria-label="Blind Path opening">
+        <div class="splash-firefly" aria-hidden="true">
+          <span class="sf-glow"></span>
+          <span class="sf-wing sf-wl"></span>
+          <span class="sf-wing sf-wr"></span>
+          <span class="sf-body"></span>
+        </div>
+        <div class="splash-title">
+          <h2>Blind Path</h2>
+          <span>A quiet maze of light</span>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="panel brand">
+          <span class="mark"></span>
+          <div>
+            <h1>Blind Path</h1>
+            <p id="status">Follow the light</p>
+          </div>
+        </div>
+        <div class="panel meters">
+          <div class="m"><b id="mLevel">1/6</b><span>Level</span></div>
+          <div class="m"><b id="mMood">Glow</b><span>Mood</span></div>
+          <div class="m"><b id="mSteps">0</b><span>Steps</span></div>
+          <div class="m"><b id="mFound">0%</b><span>Found</span></div>
+        </div>
+        <div class="panel actions">
+          <button class="btn on" id="soundBtn" title="Sound">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M5 9v6h4l5 4V5L9 9H5z"/><path d="M16 8.5a4 4 0 0 1 0 7"/></svg>
+          </button>
+          <button class="btn charge on" id="pulseBtn" title="Light pulse (Space)">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 3v2M5 6l1.5 1.5M19 6l-1.5 1.5"/><path d="M8 9h8v3l-2 3h-4l-2-3z"/><path d="M10 15h4v4a2 2 0 0 1-4 0z"/></svg>
+          </button>
+          <button class="btn" id="restartBtn" title="Restart level">&#8635;</button>
+        </div>
+      </div>
+
+      <div class="card" id="card">
+        <div class="ch" id="cardCh">Level One</div>
+        <h2 id="cardTitle">Glow</h2>
+        <p id="cardSub">where the dark is still kind</p>
+      </div>
+
+      <div class="finish panel" id="finish">
+        <div>
+          <div class="k" id="finishKicker">Level complete</div>
+          <h3 id="finishTitle">You found the arch</h3>
+          <p class="s" id="finishStats">0 steps</p>
+        </div>
+        <button class="primary" id="nextBtn">Next level</button>
+      </div>
+
+      <div class="toast" id="toast" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M5 6l1.5 1.5M19 6l-1.5 1.5"/><path d="M8 9h8v3l-2 3h-4l-2-3z"/><path d="M10 15h4v4a2 2 0 0 1-4 0z"/></svg>
+        <span><strong>Your lantern</strong><em>Tap it or press Space to light your path.</em></span>
+        <button class="toast-close" id="toastClose" type="button" aria-label="Close hint" title="Close">&times;</button>
+      </div>
+
+      <div class="pad">
+        <button class="btn u" data-dir="up">&#8593;</button>
+        <button class="btn l" data-dir="left">&#8592;</button>
+        <button class="btn r" data-dir="right">&#8594;</button>
+        <button class="btn d" data-dir="down">&#8595;</button>
+      </div>
+
+    </div>
+
+    <script src="src/main.js" defer></script>
+  </body>
+</html>
