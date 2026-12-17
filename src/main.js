@@ -772,19 +772,21 @@
     ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 
   let pStart=null;
+  function dirFromPoint(x,y){ // direction from a screen point toward the player (click-to-move)
+    const pc=playerCenterWorld(); const ddx=x-(originX()+pc.x), ddy=y-(originY()+pc.y);
+    return Math.abs(ddx)>Math.abs(ddy)? (ddx>0?"right":"left") : (ddy>0?"down":"up");
+  }
   canvas.addEventListener("pointerdown", e=>{ if(S.won) return; pStart={x:e.clientX,y:e.clientY}; canvas.setPointerCapture?.(e.pointerId); });
   canvas.addEventListener("pointerup", e=>{
     if(!pStart||S.won){ pStart=null; return; }
     const dx=e.clientX-pStart.x, dy=e.clientY-pStart.y;
     let dir;
-    if(Math.abs(dx)<8&&Math.abs(dy)<8){ // click toward player
-      const pc=playerCenterWorld(); const ddx=(e.clientX)-(originX()+pc.x), ddy=(e.clientY)-(originY()+pc.y);
-      dir = Math.abs(ddx)>Math.abs(ddy)? (ddx>0?"right":"left") : (ddy>0?"down":"up");
-    } else { dir = Math.abs(dx)>Math.abs(dy)? (dx>0?"right":"left") : (dy>0?"down":"up"); }
+    if(Math.abs(dx)<8&&Math.abs(dy)<8){ dir = dirFromPoint(e.clientX, e.clientY); } // click toward player
+    else { dir = Math.abs(dx)>Math.abs(dy)? (dx>0?"right":"left") : (dy>0?"down":"up"); }
     pStart=null; move(dir);
   });
   window.addEventListener("keydown", e=>{
-    if(!splashGone){ e.preventDefault(); dismissSplash(); return; }
+    if(!splashGone){ e.preventDefault(); dismissSplash(); } // don't swallow the keystroke: fall through so it also moves
     if(e.key==="Enter" && S.finishShown){ e.preventDefault(); nextAction(); return; }
     const d=keyMap[e.key]; if(d){ e.preventDefault(); move(d); return; }
     if(e.key===" "){ e.preventDefault(); usePulse(); }
@@ -809,7 +811,11 @@
     unlockAudio();   // first user gesture -> start the gentle music
     setTimeout(()=>{ if(S && S.idx===0) showToast(); }, 1100);   // onboard the lantern on level 1
   }
-  splash.addEventListener("click", dismissSplash);
+  splash.addEventListener("click", e=>{
+    const already=splashGone;
+    dismissSplash();
+    if(!already) move(dirFromPoint(e.clientX, e.clientY)); // first click both dismisses the intro and moves the firefly
+  });
   setTimeout(dismissSplash, 4600);
 
   makeGrain(); seedAmbient();
