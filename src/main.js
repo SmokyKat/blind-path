@@ -12,7 +12,7 @@
   };
   const COPY = {
     follow: "Follow the light",
-    hint: "Need a hint? Use the lantern",
+    hint: "Lost? Try the lantern",
     pulse: "Lantern pulse",
     levelComplete: "Level complete",
     archFound: "You found the arch",
@@ -194,8 +194,10 @@
   // one-time onboarding toast: makes it obvious the lantern lights the path
   function positionToast(){
     if(!ui.toast || ui.toast.hidden) return;
-    if(window.innerWidth <= 640){   // mobile: fall back to CSS placement under the HUD
-      ui.toast.style.left=""; ui.toast.style.right=""; ui.toast.style.top=""; ui.toast.style.removeProperty("--caret");
+    if(window.innerWidth <= 640){   // phones: full-width under the HUD bar, whatever its real height
+      const h=document.querySelector(".hud").getBoundingClientRect();
+      ui.toast.style.left=""; ui.toast.style.right=""; ui.toast.style.removeProperty("--caret");
+      ui.toast.style.top=`${Math.round(h.bottom + 10)}px`;
       return;
     }
     const b=ui.pulseBtn.getBoundingClientRect();
@@ -304,7 +306,9 @@
     ctx.setTransform(dpr,0,0,dpr,0,0);
     // tile sized so a comfortable window of the maze fills the viewport
     const tile = clamp(Math.round(Math.min(w, h) / 9), 34, 92);
-    layout = { w, h, tile, boardW: tile*S.t.cols, boardH: tile*S.t.rows };
+    const hud=document.querySelector(".hud");
+    const hudBottom = hud ? hud.getBoundingClientRect().bottom : 82;   // the maze starts below the real HUD
+    layout = { w, h, tile, boardW: tile*S.t.cols, boardH: tile*S.t.rows, top: Math.round(hudBottom + 14) };
   }
   function playerCenterWorld(){ return { x:(S.p.px+0.5)*layout.tile, y:(S.p.py+0.5)*layout.tile }; }
   function clampCamX(cx){
@@ -313,7 +317,7 @@
     return clamp(cx, layout.w/2 - margin, layout.boardW - layout.w/2 + margin);
   }
   function clampCamY(cy){
-    const top = 96, bottom = 80;
+    const top = layout.top, bottom = 80;
     const viewH = layout.h;
     if(layout.boardH <= viewH - top - bottom) return layout.boardH/2 - (top-bottom)/2;
     return clamp(cy, viewH/2 - top + layout.tile*0.4, layout.boardH - viewH/2 + bottom);
